@@ -1,0 +1,97 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Сборка FizKollok.apk
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Run unit tests
+        run: npx --yes tsx --test src/utils/srs.test.ts src/data/tickets.test.ts
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Initialize & sync Capacitor Android project
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Copy app launcher icon into Android resources
+        run: |
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for density in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            mkdir -p "android/app/src/main/res/$density"
+            cp public/pwa-192x192.png "android/app/src/main/res/$density/ic_launcher.png"
+            cp public/pwa-maskable-512x512.png "android/app/src/main/res/$density/ic_launcher_round.png"
+          done
+
+      - name: Build Android APK (Debug, installable directly on Android)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Rename APK artifact
+        run: |
+          mkdir -p release-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/FizKollok.apk
+
+      - name: Upload APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FizKollok-APK
+          path: release-apk/FizKollok.apk
+          retention-days: 90
+
+      - name: Publish GitHub Release with FizKollok.apk
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && format('ФизКоллок {0}', github.ref_name) || 'ФизКоллок — актуальная сборка APK' }}
+          body: |
+            Автоматическая сборка Android-приложения **ФизКоллок** (3 коллоквиума по физике, 47 билетов, SM-2 + Коробки Лейтнера, готовые разборы с формулами и тесты).
+
+            ### Установка на Android
+            1. Скачайте файл **`FizKollok.apk`** ниже.
+            2. Откройте его на телефоне и при необходимости разрешите установку из неизвестных источников.
+            3. После установки приложение работает полностью офлайн.
+          files: release-apk/FizKollok.apk
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
