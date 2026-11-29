@@ -7,6 +7,7 @@ import type {
   StudySessionStats,
 } from '../types/physics';
 import { createInitialProgress, scheduleReview } from '../utils/srs';
+import { syncSystemBars } from '../utils/systemBars';
 
 const STORAGE_KEYS = {
   progress: 'fizkollok_srs_progress_v1',
@@ -81,7 +82,7 @@ export function useStudyState() {
     return saved;
   });
 
-  // Sync dark mode class on <html>
+  // Sync dark mode class on <html> and native Android system bars
   useEffect(() => {
     const root = document.documentElement;
     if (settings.darkMode) {
@@ -89,6 +90,7 @@ export function useStudyState() {
     } else {
       root.classList.remove('dark');
     }
+    syncSystemBars(settings.darkMode);
   }, [settings.darkMode]);
 
   useEffect(() => {

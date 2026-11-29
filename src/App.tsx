@@ -138,27 +138,29 @@ export default function App() {
         </div>
       </aside>
 
-      {/* Mobile Compact Sticky Top App Bar (52px) */}
-      <header className="lg:hidden sticky top-0 z-30 h-[52px] px-4 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
-        <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0">
-          ФизКоллок
-        </span>
+      {/* Mobile Compact Sticky Top App Bar (52px + safe-area top) */}
+      <header className="lg:hidden sticky top-0 z-30 pt-safe bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+        <div className="h-[52px] px-4 flex items-center justify-between gap-3">
+          <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0">
+            ФизКоллок
+          </span>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <PWAInstallButton variant="compact" />
-          <button
-            type="button"
-            onClick={() => updateSettings({ darkMode: !settings.darkMode })}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-            aria-label={settings.darkMode ? 'Включить светлую тему' : 'Включить тёмную тему'}
-          >
-            {settings.darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <PWAInstallButton variant="compact" />
+            <button
+              type="button"
+              onClick={() => updateSettings({ darkMode: !settings.darkMode })}
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              aria-label={settings.darkMode ? 'Включить светлую тему' : 'Включить тёмную тему'}
+            >
+              {settings.darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            </button>
+          </div>
         </div>
       </header>
 
       {/* Main Content Canvas */}
-      <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-10 pt-4 sm:pt-6 pb-24 lg:pb-12">
+      <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-10 pt-4 sm:pt-6 pb-main-safe lg:pb-12">
         <div className="max-w-6xl mx-auto space-y-5 sm:space-y-6">
           {/* Colloquium Switcher (Always 1-Tap Accessible, Non-Sticky on Mobile to Respect 15% Cap) */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-200/80 dark:border-slate-800/90">
