@@ -16,6 +16,8 @@ jobs:
   build-apk:
     name: Сборка FizKollok.apk
     runs-on: ubuntu-latest
+    env:
+      CI: true
 
     steps:
       - name: Checkout repository
@@ -25,7 +27,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
 
       - name: Setup Java 21 (Temurin)
         uses: actions/setup-java@v4
@@ -37,10 +38,10 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Install dependencies
-        run: npm ci || npm install
+        run: npm install --no-audit --no-fund
 
       - name: Run unit tests
-        run: npx --yes tsx --test src/utils/srs.test.ts src/data/tickets.test.ts
+        run: npm test
 
       - name: Build web assets
         run: npm run build
@@ -61,13 +62,13 @@ jobs:
             cp public/pwa-maskable-512x512.png "android/app/src/main/res/$density/ic_launcher_round.png"
           done
 
-      - name: Build Android APK (Debug, installable directly on Android)
+      - name: Build Android APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Rename APK artifact
+      - name: Prepare FizKollok.apk
         run: |
           mkdir -p release-apk
           cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/FizKollok.apk
@@ -85,11 +86,11 @@ jobs:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
           name: ${{ startsWith(github.ref, 'refs/tags/') && format('ФизКоллок {0}', github.ref_name) || 'ФизКоллок — актуальная сборка APK' }}
           body: |
-            Автоматическая сборка Android-приложения **ФизКоллок** (3 коллоквиума по физике, 47 билетов, SM-2 + Коробки Лейтнера, готовые разборы с формулами и тесты).
+            Автоматическая сборка Android-приложения **ФизКоллок** (3 коллоквиума по физике, 47 билетов, интервальное повторение SM-2 + Коробки Лейтнера, готовые разборы с формулами и тесты).
 
             ### Установка на Android
-            1. Скачайте файл **`FizKollok.apk`** ниже.
-            2. Откройте его на телефоне и при необходимости разрешите установку из неизвестных источников.
+            1. Скачайте **`FizKollok.apk`** ниже.
+            2. Откройте файл на смартфоне и при запросе разрешите установку из неизвестных источников.
             3. После установки приложение работает полностью офлайн.
           files: release-apk/FizKollok.apk
           make_latest: true
