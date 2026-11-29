@@ -35,10 +35,15 @@ jobs:
           java-version: '21'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: >-
+            platform-tools
+            platforms;android-36
+            build-tools;36.0.0
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --legacy-peer-deps --no-audit --no-fund
 
       - name: Run unit tests
         run: npm test
@@ -66,7 +71,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Prepare FizKollok.apk
         run: |
@@ -81,18 +86,29 @@ jobs:
           retention-days: 90
 
       - name: Publish GitHub Release with FizKollok.apk
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
-          name: ${{ startsWith(github.ref, 'refs/tags/') && format('ФизКоллок {0}', github.ref_name) || 'ФизКоллок — актуальная сборка APK' }}
-          body: |
-            Автоматическая сборка Android-приложения **ФизКоллок** (3 коллоквиума по физике, 47 билетов, интервальное повторение SM-2 + Коробки Лейтнера, готовые разборы с формулами и тесты).
-
-            ### Установка на Android
-            1. Скачайте **`FizKollok.apk`** ниже.
-            2. Откройте файл на смартфоне и при запросе разрешите установку из неизвестных источников.
-            3. После установки приложение работает полностью офлайн.
-          files: release-apk/FizKollok.apk
-          make_latest: true
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            TAG="$GITHUB_REF_NAME"
+            TITLE="ФизКоллок $TAG"
+          else
+            TAG="latest"
+            TITLE="ФизКоллок — актуальная сборка APK"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -f "$TAG"
+            git push origin -f "refs/tags/$TAG"
+          fi
+
+          NOTES=$'Автоматическая сборка Android-приложения **ФизКоллок** (3 коллоквиума по физике, 47 билетов, интервальное повторение SM-2 + Коробки Лейтнера, готовые разборы с формулами и тесты).\n\n### Установка на Android\n1. Скачайте **`FizKollok.apk`** ниже.\n2. Откройте файл на смартфоне и при запросе разрешите установку из неизвестных источников.\n3. После установки приложение работает полностью офлайн.'
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-apk/FizKollok.apk --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" release-apk/FizKollok.apk \
+              --title "$TITLE" \
+              --notes "$NOTES" \
+              --latest
+          fi
